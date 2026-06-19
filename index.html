@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Document Management Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #f2f4f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Main Dashboard Container */
+        .dashboard {
+            width: 850px;
+            height: 500px;
+            background: #ffffff;
+            display: flex;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Left Panel - 40% */
+        .ingestion-panel {
+            width: 40%;
+            background: #fafafa;
+            padding: 25px;
+            border-right: 1px solid #dcdcdc;
+        }
+
+        /* Right Panel - 60% */
+        .repository-panel {
+            width: 60%;
+            padding: 25px;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            margin-bottom: 15px;
+            background: white;
+        }
+
+        button {
+            background: burlywood;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: brown;
+        }
+
+        #statusMessage {
+            margin-top: 15px;
+            padding: 10px;
+            min-height: 40px;
+            color: #444;
+            font-weight: bold;
+        }
+
+        /* Repository List */
+        #fileList {
+            list-style: none;
+            border: 1px solid #ddd;
+            height: 400px;
+
+            /* Required Scrollable List */
+            overflow-y: auto;
+
+            padding: 10px;
+            background: #fafafa;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .file-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .file-name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .file-size {
+            font-size: 13px;
+            color: #777;
+        }
+
+        .download-btn {
+            text-decoration: none;
+            background: skyblue;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+
+        .download-btn:hover {
+            background: blue;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        <!-- Left Panel -->
+        <div class="ingestion-panel">
+            <h2>PDF Ingestion</h2>
+
+            <input type="file" id="pdfInput" accept="application/pdf" multiple>
+
+            <button id="uploadBtn">Upload</button>
+
+            <div id="statusMessage"></div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="repository-panel">
+            <h2>Document Repository</h2>
+
+            <ul id="fileList"></ul>
+        </div>
+
+    </div>
+
+    <script>
+        /* Global Repository Array (Local Database) */
+        const repository = [];
+
+        /* DOM Elements */
+        const pdfInput = document.getElementById("pdfInput");
+        const uploadBtn = document.getElementById("uploadBtn");
+        const statusMessage = document.getElementById("statusMessage");
+        const fileList = document.getElementById("fileList");
+
+        /* Upload Handler */
+        uploadBtn.addEventListener("click", function () {
+
+            const files = pdfInput.files;
+
+            if (files.length === 0) {
+                statusMessage.textContent = "Please select one or more PDF files.";
+                return;
+            }
+
+            let successCount = 0;
+            let errorCount = 0;
+
+            /* Loop Through Selected Files */
+            for (let i = 0; i < files.length; i++) {
+
+                const file = files[i];
+
+                /* Check PDF Type */
+                if (file.type !== "application/pdf") {
+                    errorCount++;
+                    continue;   // Skip non-PDF files
+                }
+
+                /* Create Temporary Memory URL */
+                const fileURL = URL.createObjectURL(file);
+
+                /* File Size in KB */
+                const fileSizeKB = (file.size / 1024).toFixed(2);
+
+                /* Store Record in Repository */
+                repository.push({
+                    name: file.name,
+                    size: fileSizeKB,
+                    url: fileURL
+                });
+
+                successCount++;
+            }
+
+            /* Status Message */
+            statusMessage.textContent =
+                `Success: ${successCount} ingested, ${errorCount} failed`;
+
+            /* Refresh Repository View */
+            renderRepository();
+
+            /* Reset Input */
+            pdfInput.value = "";
+        });
+
+
+        /* Render Repository Function */
+        function renderRepository() {
+
+            fileList.innerHTML = "";
+
+            for (let i = 0; i < repository.length; i++) {
+
+                const documentRecord = repository[i];
+
+                const li = document.createElement("li");
+                li.className = "file-item";
+
+                li.innerHTML = `
+            <div class="file-details">
+                <span class="file-name">${documentRecord.name}</span>
+                <span class="file-size">
+                    ${documentRecord.size} KB
+                </span>
+            </div>
+
+            <a
+                href="${documentRecord.url}"
+                download="${documentRecord.name}"
+                class="download-btn"
+            >
+                Download
+            </a>
+        `;
+
+                fileList.appendChild(li);
+            }
+        }
+    </script>
+
+</body>
+
+</html>
